@@ -1,10 +1,19 @@
 {
   "rules": {
     "visitors": {
-      ".read": true,
+      "count": {
+        ".read": true
+      },
       "daily": {
+        ".read": true,
         "$day": {
-          ".write": "auth != null && $day === ((now - (now + 28800000) % 86400000) + '') && newData.isNumber() && newData.val() === (data.exists() ? data.val() + 1 : 1)"
+          ".write": "auth != null && $day === ((now - (now + 28800000) % 86400000) + '') && newData.isNumber() && newData.val() === (data.exists() ? data.val() + 1 : 1) && root.child('visitors/lastVisit').child(auth.uid).val() !== $day && newData.parent().parent().child('lastVisit').child(auth.uid).val() === $day"
+        }
+      },
+      "lastVisit": {
+        "$uid": {
+          ".read": "auth != null && $uid === auth.uid",
+          ".write": "auth != null && $uid === auth.uid && newData.val() === ((now - (now + 28800000) % 86400000) + '') && data.val() !== newData.val() && newData.parent().parent().child('daily').child(newData.val()).val() === (root.child('visitors/daily').child(newData.val()).exists() ? root.child('visitors/daily').child(newData.val()).val() + 1 : 1)"
         }
       }
     }

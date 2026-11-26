@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
-import { getDatabase, increment, onValue, ref, set } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import { get, getDatabase, increment, onValue, ref, update } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
 const firebaseConfig = {
@@ -16,6 +16,7 @@ const firebaseConfig = {
 
 const DAY_MS = 86_400_000;
 const MANILA_OFFSET_MS = 28_800_000;
+const VISIT_DAY_KEY = `${firebaseConfig.projectId}:last-visit-day`;
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
@@ -59,34 +60,73 @@ onValue(ref(db, ".info/serverTimeOffset"), (snapshot) => {
 });
 
 if (countEl) {
+  watchToday();
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) watchToday();
   });
 }
 
-async function recordVisit() {
-  await signInAnonymously(getAuth(app));
-
-  let stopWatchingConnection;
-  await new Promise((resolve) => {
-    stopWatchingConnection = onValue(ref(db, ".info/connected"), (snapshot) => {
-      if (snapshot.val() === true) resolve();
-    });
-  });
-  stopWatchingConnection();
-
-  const day = currentDayStart();
+function alreadyVisited(day) {
   try {
-    await set(dailyCountRef(day), increment(1));
-  } catch (error) {
-    const newDay = currentDayStart();
-    if (error.code !== "PERMISSION_DENIED" || day === newDay) throw error;
-    await set(dailyCountRef(newDay), increment(1));
+    return localStorage.getItem(VISIT_DAY_KEY) === String(day);
+  } catch {
+    return false;
   }
 }
 
-recordVisit().catch((error) => {
-  console.error("Could not record this visit:", error);
+async function saveVisit(day, uid) {
+  const dayKey = String(day);
+  const lastVisitPath = "lastVisit/" + uid;
+
+  try {
+    await update(ref(db, "visitors"), {
+      ["daily/" + dayKey]: increment(1),
+      [lastVisitPath]: dayKey,
+    });
+  } catch (error) {
+    if (error.code !== "PERMISSION_DENIED") throw error;
+    const lastVisit = await get(ref(db, "visitors/" + lastVisitPath));
+    if (lastVisit.val() !== dayKey) throw error;
+  }
+
+  try {
+    localStorage.setItem(VISIT_DAY_KEY, dayKey);
+  } catch {
+    // Firebase still recognizes a returning visitor when browser storage is unavailable.
+  }
+}
+
+async function recordVisit() {
+  if (alreadyVisited(currentDayStart())) return;
+
+  const { user } = await signInAnonymously(getAuth(app));
+  const day = currentDayStart();
+  if (alreadyVisited(day)) return;
+
+  try {
+    await saveVisit(day, user.uid);
+  } catch (error) {
+    const newDay = currentDayStart();
+    if (error.code !== "PERMISSION_DENIED" || day === newDay) throw error;
+    await saveVisit(newDay, user.uid);
+  }
+}
+
+function countPageVisit() {
+  // A database read connects to Firebase and synchronizes the server clock offset.
+  get(dailyCountRef(currentDayStart()))
+    .then(() => {
+      if (navigator.locks) return navigator.locks.request(VISIT_DAY_KEY, recordVisit);
+      return recordVisit();
+    })
+    .catch((error) => {
+      console.error("Could not record this visit:", error);
+    });
+}
+
+countPageVisit();
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) countPageVisit();
 });
 
 getAnalytics(app);
