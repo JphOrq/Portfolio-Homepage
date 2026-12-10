@@ -521,7 +521,7 @@ body {
   align-items: center;
   text-align: center;
   padding: 20px;
-  background: rgba(0, 0, 0, 0.92);
+  background: rgba(0, 0, 0, 0.80);
   opacity: 0;
   transition: opacity 0.3s ease;
   color: white;
