@@ -491,14 +491,13 @@ body {
   overflow: hidden;
   border: 1px solid var(--card-border);
   background: var(--card-bg);
-  transition: var(--transition), filter 0.3s ease;
+  transition: var(--transition);
 }
 
 .portfolio-item-wrapper:hover {
   transform: translateY(-4px);
   border-color: var(--primary-glow);
   box-shadow: 0 12px 32px var(--shadow-color-dark);
-  filter: brightness(0.85);
 }
 
 .portfolio-img-background {
@@ -522,7 +521,7 @@ body {
   align-items: center;
   text-align: center;
   padding: 20px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+  background: rgba(0, 0, 0, 0.92);
   opacity: 0;
   transition: opacity 0.3s ease;
   color: white;
