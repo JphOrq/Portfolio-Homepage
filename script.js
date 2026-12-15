@@ -101,7 +101,7 @@ function updateGitHubIcon(theme) {
   const githubImgs = document.querySelectorAll("#github-icon");
   if (!githubImgs || githubImgs.length === 0) return;
   githubImgs.forEach((img) => {
-    img.src = theme === "dark" ? "imagesRunning/GitHub.png" : "imagesRunning/GitHub1.png";
+    img.src = theme === "dark" ? "imagesRunning/whiteumbrella_light_Emblem.png" : "imagesRunning/whiteumbrella_dark_Badge.png";
   });
 }
 
