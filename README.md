@@ -1,0 +1,1 @@
+A professional software developer portfolio showcasing full-stack development expertise, government healthcare system contributions, personal projects, technical skills, and certifications. Built with HTML5, CSS3, JavaScript, and Firebase, featuring real-time visitor tracking, cloud database integration, and deployment through GitHub Pages.
